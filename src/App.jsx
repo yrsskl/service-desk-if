@@ -2500,12 +2500,7 @@ function OrderDetailPanel({ type, order, currentRole, theme, showToast, onClose,
   };
 
   const handlePrintTicket = () => {
-    const win = window.open('', '_blank', 'width=460,height=680');
-    if (!win) {
-      showToast('Дозвольте спливаючі вікна для друку', 'error');
-      return;
-    }
-    win.document.write(`
+    const html = `
       <!doctype html>
       <html lang="uk">
       <head>
@@ -2533,7 +2528,7 @@ function OrderDetailPanel({ type, order, currentRole, theme, showToast, onClose,
           <div class="row"><strong>Орієнтовний дедлайн:</strong> ${formatDateTime(order.deadline)}</div>
           <div class="row"><strong>Сума / Оцінка:</strong> ${amount ? `${amount} ₴` : 'Після діагностики'}</div>
           <div class="row"><strong>Відповідальний:</strong> ${order.assignee}</div>
-          <div class="muted" style="margin-top:12px;">Дякуємо за довіру! При отриманні пристрою просимо пред’явити цей талон або назвати номер замовлення.</div>
+          <div class="muted" style="margin-top:12px;">Дякуємо за довіру! При отриманні пристрою просимо пред'явити цей талон або назвати номер замовлення.</div>
         </div>
         <div class="cut">✂ Відрізна наліпка на пристрій</div>
         <div class="sticker">
@@ -2541,13 +2536,30 @@ function OrderDetailPanel({ type, order, currentRole, theme, showToast, onClose,
           <div style="font-size:12px;margin-top:4px;">${order.deviceModel || order.brandModel}</div>
           <div style="font-size:11px;margin-top:4px;">Тел: ${order.phone} | Дедлайн: ${formatDateTime(order.deadline)}</div>
         </div>
-        <script>window.onload = function() { window.print(); }</script>
       </body>
       </html>
-    `);
-    win.document.close();
-  };
+    `;
 
+    const iframe = document.createElement('iframe');
+    iframe.style.position = 'fixed';
+    iframe.style.right = '0';
+    iframe.style.bottom = '0';
+    iframe.style.width = '0';
+    iframe.style.height = '0';
+    iframe.style.border = '0';
+    document.body.appendChild(iframe);
+
+    const doc = iframe.contentWindow.document;
+    doc.open();
+    doc.write(html);
+    doc.close();
+
+    iframe.contentWindow.focus();
+    setTimeout(() => {
+      iframe.contentWindow.print();
+      setTimeout(() => document.body.removeChild(iframe), 1000);
+    }, 250);
+  };
   return (
     <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex justify-end">
       <div className={`w-full max-w-xl h-full border-l flex flex-col shadow-2xl ${theme.card}`}>
