@@ -616,6 +616,42 @@ const isRemoteUpdate = useRef(false);
     const time = new Date().toLocaleTimeString('uk-UA', { hour: '2-digit', minute: '2-digit' });
     setLogs((prev) => [{ id: `l-${Date.now()}`, time, user: 'Ви', role: currentRole, action }, ...prev]);
   };
+  const addEmployee = (name) => {
+  const trimmed = name.trim();
+  if (!trimmed) return;
+  setEmployees((prev) => [...prev, { id: `emp-${Date.now()}`, name: trimmed, role: 'Майстер' }]);
+  addLog(`Додано виконавця: ${trimmed}`);
+};
+
+const renameEmployee = (id, newName) => {
+  const trimmed = newName.trim();
+  if (!trimmed) return;
+  setEmployees((prev) => prev.map((e) => (e.id === id ? { ...e, name: trimmed } : e)));
+  addLog(`Змінено ім'я виконавця на: ${trimmed}`);
+};
+
+const deleteEmployee = (id) => {
+  setEmployees((prev) => prev.filter((e) => e.id !== id));
+  addLog(`Видалено виконавця`);
+};
+
+const addServiceType = (name) => {
+  const trimmed = name.trim();
+  if (!trimmed || serviceTypes.includes(trimmed)) return;
+  setServiceTypes((prev) => [...prev, trimmed]);
+  addLog(`Додано послугу: ${trimmed}`);
+};
+
+const deleteServiceType = (name) => {
+  setServiceTypes((prev) => prev.filter((t) => t !== name));
+  addLog(`Видалено послугу: ${name}`);
+};
+
+const deleteTradeInOrder = (id) => {
+  if (!window.confirm('Видалити цей запис Trade-In?')) return;
+  setTradeInOrders((prev) => prev.filter((o) => o.id !== id));
+  addLog(`Видалено запис Trade-In`);
+};
 
   // Модалки та панелі
   const [quickModalOpen, setQuickModalOpen] = useState(false);
@@ -1930,7 +1966,87 @@ const isRemoteUpdate = useRef(false);
           {activeTab === 'customers' && renderCustomers()}
           {activeTab === 'calendar' && renderCalendar()}
           {activeTab === 'analytics' && renderAnalytics()}
-          {activeTab === 'settings' && renderSettings()}
+          {activeTab === 'settings' && (
+  <div className="space-y-4">
+    {renderSettings()}
+    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+      {/* Виконавці */}
+      <div className="p-4 rounded-xl bg-white/5 border border-white/10 space-y-3">
+        <h3 className="font-semibold text-sm">Виконавці (майстри)</h3>
+        <div className="space-y-2">
+          {employees.map((emp) => (
+            <div key={emp.id} className="flex items-center gap-2">
+              <input
+                type="text"
+                defaultValue={emp.name}
+                onBlur={(e) => renameEmployee(emp.id, e.target.value)}
+                className="flex-1 px-2.5 py-1.5 rounded-lg bg-black/20 border border-white/10 text-sm outline-none"
+              />
+              <button
+                onClick={() => deleteEmployee(emp.id)}
+                className="px-2.5 py-1.5 rounded-lg bg-red-500/15 text-red-400 hover:bg-red-500/25 text-xs"
+              >
+                Видалити
+              </button>
+            </div>
+          ))}
+        </div>
+        <form
+          onSubmit={(e) => {
+            e.preventDefault();
+            addEmployee(e.target.empName.value);
+            e.target.reset();
+          }}
+          className="flex gap-2 pt-2"
+        >
+          <input
+            name="empName"
+            placeholder="Новий виконавець..."
+            className="flex-1 px-2.5 py-1.5 rounded-lg bg-black/20 border border-white/10 text-sm outline-none"
+          />
+          <button type="submit" className="px-3 py-1.5 rounded-lg bg-violet-600 hover:bg-violet-500 text-xs font-medium">
+            Додати
+          </button>
+        </form>
+      </div>
+
+      {/* Назви послуг */}
+      <div className="p-4 rounded-xl bg-white/5 border border-white/10 space-y-3">
+        <h3 className="font-semibold text-sm">Назви послуг</h3>
+        <div className="flex flex-wrap gap-2">
+          {serviceTypes.map((srv) => (
+            <span key={srv} className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-black/20 border border-white/10 text-xs">
+              {srv}
+              <button
+                onClick={() => deleteServiceType(srv)}
+                className="text-red-400 hover:text-red-300 font-bold"
+              >
+                ×
+              </button>
+            </span>
+          ))}
+        </div>
+        <form
+          onSubmit={(e) => {
+            e.preventDefault();
+            addServiceType(e.target.srvName.value);
+            e.target.reset();
+          }}
+          className="flex gap-2 pt-2"
+        >
+          <input
+            name="srvName"
+            placeholder="Нова послуга..."
+            className="flex-1 px-2.5 py-1.5 rounded-lg bg-black/20 border border-white/10 text-sm outline-none"
+          />
+          <button type="submit" className="px-3 py-1.5 rounded-lg bg-violet-600 hover:bg-violet-500 text-xs font-medium">
+            Додати
+          </button>
+        </form>
+      </div>
+    </div>
+  </div>
+)}
         </main>
       </div>
 
