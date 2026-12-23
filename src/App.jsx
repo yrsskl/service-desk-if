@@ -560,19 +560,24 @@ export default function App() {
     }
   }, [darkMode, currentRole, customers, serviceOrders, tradeInOrders, logs, employees, serviceTypes]);
 const isRemoteUpdate = useRef(false);
+const isCloudLoaded = useRef(false);
 
   // 1. Завантажуємо дані з хмари при відкритті та слухаємо інші пристрої
   useEffect(() => {
-    loadCloudState().then((remote) => {
-      if (!remote) return;
-      isRemoteUpdate.current = true;
-      if (remote.serviceOrders) setServiceOrders(remote.serviceOrders);
-      if (remote.tradeInOrders) setTradeInOrders(remote.tradeInOrders);
-      if (remote.customers) setCustomers(remote.customers);
-      if (remote.logs) setLogs(remote.logs);
-      if (remote.employees) setEmployees(remote.employees);
-      if (remote.serviceTypes) setServiceTypes(remote.serviceTypes);
-    });
+  loadCloudState()
+  .then((remote) => {
+    if (!remote) return;
+    isRemoteUpdate.current = true;
+    if (remote.serviceOrders) setServiceOrders(remote.serviceOrders);
+    if (remote.tradeInOrders) setTradeInOrders(remote.tradeInOrders);
+    if (remote.customers) setCustomers(remote.customers);
+    if (remote.logs) setLogs(remote.logs);
+    if (remote.employees) setEmployees(remote.employees);
+    if (remote.serviceTypes) setServiceTypes(remote.serviceTypes);
+  })
+  .finally(() => {
+    isCloudLoaded.current = true;
+  });
 
     const unsubscribe = subscribeCloudState((remote) => {
       isRemoteUpdate.current = true;
@@ -589,6 +594,7 @@ const isRemoteUpdate = useRef(false);
 
   // 2. Автоматично відправляємо будь-які зміни в Supabase
   useEffect(() => {
+    if (!isCloudLoaded.current) return;
     if (isRemoteUpdate.current) {
       isRemoteUpdate.current = false;
       return;
