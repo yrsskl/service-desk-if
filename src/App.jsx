@@ -2499,7 +2499,9 @@ function OrderDetailPanel({ type, order, currentRole, theme, showToast, onClose,
     showToast(`Скопійовано: "${label}"`);
   };
 
-  const handlePrintTicket = () => {
+ const handlePrintTicket = () => {
+    const noteText = (order.notes || order.note || order.comment || order.internalNotes || '').trim();
+
     const html = `
       <!doctype html>
       <html lang="uk">
@@ -2507,38 +2509,130 @@ function OrderDetailPanel({ type, order, currentRole, theme, showToast, onClose,
         <meta charset="utf-8" />
         <title>Талон ${order.id}</title>
         <style>
-          body { font-family: Arial, sans-serif; padding: 18px; color: #111; }
-          .ticket { border: 2px solid #111; padding: 16px; border-radius: 8px; margin-bottom: 18px; }
-          .cut { border-top: 2px dashed #555; margin: 18px 0; text-align: center; font-size: 11px; color: #555; padding-top: 6px; }
-          .sticker { border: 1px solid #111; padding: 10px; display: inline-block; min-width: 240px; }
-          h2 { margin: 0 0 4px 0; font-size: 18px; }
-          .row { margin: 6px 0; font-size: 13px; }
-          .muted { color: #555; font-size: 11px; }
+          @page {
+            size: 100mm 100mm;
+            margin: 0;
+          }
+          * {
+            box-sizing: border-box;
+          }
+          body {
+            font-family: Arial, sans-serif;
+            width: 100mm;
+            margin: 0;
+            padding: 3mm;
+            color: #000;
+            background: #fff;
+          }
+          .ticket {
+            border: 1.5px solid #000;
+            border-radius: 2px;
+            padding: 2.5mm 3mm;
+          }
+          h2 {
+            margin: 0 0 0.8mm 0;
+            font-size: 14px;
+            font-weight: bold;
+          }
+          .store {
+            font-size: 9px;
+            font-weight: bold;
+            margin-bottom: 1.5mm;
+            border-bottom: 1.2px solid #000;
+            padding-bottom: 1mm;
+          }
+          .row {
+            margin: 1mm 0;
+            font-size: 10px;
+            line-height: 1.2;
+          }
+          .note-box {
+            margin-top: 1.5mm;
+            padding: 1.2mm 2mm;
+            border: 1px solid #000;
+            font-size: 10px;
+            line-height: 1.2;
+            word-break: break-word;
+          }
+          .muted {
+            font-size: 8px;
+            line-height: 1.15;
+            margin-top: 1.5mm;
+            border-top: 1px solid #000;
+            padding-top: 1mm;
+          }
+          .cut {
+            border-top: 1.2px dashed #000;
+            margin: 2.5mm 0 2mm 0;
+            text-align: center;
+            font-size: 8px;
+            font-weight: bold;
+            padding-top: 1mm;
+          }
+          .sticker {
+            border: 1.5px solid #000;
+            border-radius: 2px;
+            padding: 2mm 2.5mm;
+          }
+          .sticker-title {
+            font-size: 12px;
+            font-weight: bold;
+            margin-bottom: 0.8mm;
+          }
+          .sticker-row {
+            font-size: 9.5px;
+            line-height: 1.2;
+            margin-top: 0.6mm;
+            word-break: break-word;
+          }
         </style>
       </head>
       <body>
         <div class="ticket">
           <h2>SERVICE DESK • ${order.id}</h2>
-          <div class="muted">${MAIN_STORE_NAME}</div>
-          <hr />
-          <div class="row"><strong>Дата прийому:</strong> ${formatDateTime(order.createdAt || order.receivedDate)}</div>
+          <div class="store">${MAIN_STORE_NAME}</div>
+          <div class="row"><strong>Дата:</strong> ${formatDateTime(order.createdAt || order.receivedDate)}</div>
           <div class="row"><strong>Клієнт:</strong> ${order.customerName} (${order.phone})</div>
           <div class="row"><strong>Послуга / Тип:</strong> ${order.serviceType || `Trade-In (${order.category})`}</div>
           <div class="row"><strong>Пристрій:</strong> ${order.deviceModel || order.brandModel}</div>
-          <div class="row"><strong>Орієнтовний дедлайн:</strong> ${formatDateTime(order.deadline)}</div>
-          <div class="row"><strong>Сума / Оцінка:</strong> ${amount ? `${amount} ₴` : 'Після діагностики'}</div>
-          <div class="row"><strong>Відповідальний:</strong> ${order.assignee}</div>
-          <div class="muted" style="margin-top:12px;">Дякуємо за довіру! При отриманні пристрою просимо пред'явити цей талон або назвати номер замовлення.</div>
+          <div class="row"><strong>Дедлайн:</strong> ${formatDateTime(order.deadline)} &nbsp;|&nbsp; <strong>Сума:</strong> ${amount ? `${amount} ₴` : 'Після діагн.'}</div>
+          <div class="row"><strong>Майстер:</strong> ${order.assignee}</div>
+          ${noteText ? `<div class="note-box"><strong>Примітка / Вн. №:</strong> ${noteText}</div>` : ''}
+          <div class="muted">Дякуємо за довіру! При отриманні пристрою пред'явіть цей талон або назвіть номер замовлення.</div>
         </div>
-        <div class="cut">✂ Відрізна наліпка на пристрій</div>
+
+        <div class="cut">✂ ВІДРІЗНА НАЛІПКА НА ПРИСТРІЙ</div>
+
         <div class="sticker">
-          <div style="font-size:16px;font-weight:bold;">${order.id} • ${order.customerName}</div>
-          <div style="font-size:12px;margin-top:4px;">${order.deviceModel || order.brandModel}</div>
-          <div style="font-size:11px;margin-top:4px;">Тел: ${order.phone} | Дедлайн: ${formatDateTime(order.deadline)}</div>
+          <div class="sticker-title">${order.id} • ${order.customerName}</div>
+          <div class="sticker-row"><strong>${order.deviceModel || order.brandModel}</strong></div>
+          <div class="sticker-row">Тел: ${order.phone} &nbsp;|&nbsp; Дедлайн: ${formatDateTime(order.deadline)}</div>
+          ${noteText ? `<div class="sticker-row"><strong>Примітка:</strong> ${noteText}</div>` : ''}
         </div>
       </body>
       </html>
     `;
+
+    const iframe = document.createElement('iframe');
+    iframe.style.position = 'fixed';
+    iframe.style.right = '0';
+    iframe.style.bottom = '0';
+    iframe.style.width = '0';
+    iframe.style.height = '0';
+    iframe.style.border = '0';
+    document.body.appendChild(iframe);
+
+    const doc = iframe.contentWindow.document;
+    doc.open();
+    doc.write(html);
+    doc.close();
+
+    iframe.contentWindow.focus();
+    setTimeout(() => {
+      iframe.contentWindow.print();
+      setTimeout(() => document.body.removeChild(iframe), 1000);
+    }, 250);
+  };
 
     const iframe = document.createElement('iframe');
     iframe.style.position = 'fixed';
