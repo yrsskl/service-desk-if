@@ -2500,7 +2500,19 @@ function OrderDetailPanel({ type, order, currentRole, theme, showToast, onClose,
   };
 
  const handlePrintTicket = () => {
-    const noteText = (order.notes || order.note || order.comment || order.internalNotes || '').trim();
+    const noteText = String(
+  order.notes ||
+  order.note ||
+  order.comment ||
+  order.internalNotes ||
+  order.description ||
+  order.issue ||
+  order.problem ||
+  order.defect ||
+  order.details ||
+  order.internalCode ||
+  ''
+).trim();
 
     const html = `
       <!doctype html>
