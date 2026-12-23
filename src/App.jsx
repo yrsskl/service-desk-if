@@ -533,7 +533,17 @@ export default function App() {
 
   // Локальна база в стані + автозбереження у localStorage
   const [stores] = useState(INITIAL_STORES);
-  const [employees] = useState(INITIAL_EMPLOYEES);
+  const [employees, setEmployees] = useState(saved?.employees ?? INITIAL_EMPLOYEES);
+  const [serviceTypes, setServiceTypes] = useState(
+    saved?.serviceTypes ?? [
+      'Діагностика',
+      'Заміна дисплея',
+      'Заміна акумулятора',
+      'Чистка / профілактика',
+      'Прошивка / налаштування',
+      'Інший ремонт',
+    ]
+  );
   const [customers, setCustomers] = useState(saved?.customers ?? INITIAL_CUSTOMERS);
   const [serviceOrders, setServiceOrders] = useState(saved?.serviceOrders ?? INITIAL_SERVICE_ORDERS);
   const [tradeInOrders, setTradeInOrders] = useState(saved?.tradeInOrders ?? INITIAL_TRADEIN_ORDERS);
@@ -542,13 +552,13 @@ export default function App() {
 
   useEffect(() => {
     try {
-      const payload = { darkMode, currentRole, customers, serviceOrders, tradeInOrders, logs };
+      const payload = { darkMode, currentRole, customers, serviceOrders, tradeInOrders, logs, employees, serviceTypes };
       localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
       setLastSavedAt(new Date().toLocaleTimeString('uk-UA', { hour: '2-digit', minute: '2-digit' }));
     } catch {
       // ignore quota errors
     }
-  }, [darkMode, currentRole, customers, serviceOrders, tradeInOrders, logs]);
+  }, [darkMode, currentRole, customers, serviceOrders, tradeInOrders, logs, employees, serviceTypes]);
 const isRemoteUpdate = useRef(false);
 
   // 1. Завантажуємо дані з хмари при відкритті та слухаємо інші пристрої
@@ -560,6 +570,8 @@ const isRemoteUpdate = useRef(false);
       if (remote.tradeInOrders) setTradeInOrders(remote.tradeInOrders);
       if (remote.customers) setCustomers(remote.customers);
       if (remote.logs) setLogs(remote.logs);
+      if (remote.employees) setEmployees(remote.employees);
+      if (remote.serviceTypes) setServiceTypes(remote.serviceTypes);
     });
 
     const unsubscribe = subscribeCloudState((remote) => {
@@ -568,6 +580,8 @@ const isRemoteUpdate = useRef(false);
       if (remote.tradeInOrders) setTradeInOrders(remote.tradeInOrders);
       if (remote.customers) setCustomers(remote.customers);
       if (remote.logs) setLogs(remote.logs);
+      if (remote.employees) setEmployees(remote.employees);
+      if (remote.serviceTypes) setServiceTypes(remote.serviceTypes);
     });
 
     return unsubscribe;
@@ -585,10 +599,12 @@ const isRemoteUpdate = useRef(false);
         tradeInOrders,
         customers,
         logs,
+        employees,
+        serviceTypes,
       });
     }, 500);
     return () => clearTimeout(timer);
-  }, [serviceOrders, tradeInOrders, customers, logs]);
+ }, [serviceOrders, tradeInOrders, customers, logs, employees, serviceTypes]);
   // Сповіщення (toast)
   const [toast, setToast] = useState(null);
   const showToast = (msg, type = 'success') => {
