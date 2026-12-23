@@ -1,4 +1,5 @@
 import React, { useState, useMemo, useRef, useEffect } from 'react';
+import { loadCloudState, saveCloudState, subscribeCloudState } from './lib/cloudSync';
 import {
   LayoutDashboard,
   Wrench,
@@ -548,7 +549,46 @@ export default function App() {
       // ignore quota errors
     }
   }, [darkMode, currentRole, customers, serviceOrders, tradeInOrders, logs]);
+const isRemoteUpdate = useRef(false);
 
+  // 1. Завантажуємо дані з хмари при відкритті та слухаємо інші пристрої
+  useEffect(() => {
+    loadCloudState().then((remote) => {
+      if (!remote) return;
+      isRemoteUpdate.current = true;
+      if (remote.serviceOrders) setServiceOrders(remote.serviceOrders);
+      if (remote.tradeInOrders) setTradeInOrders(remote.tradeInOrders);
+      if (remote.customers) setCustomers(remote.customers);
+      if (remote.logs) setLogs(remote.logs);
+    });
+
+    const unsubscribe = subscribeCloudState((remote) => {
+      isRemoteUpdate.current = true;
+      if (remote.serviceOrders) setServiceOrders(remote.serviceOrders);
+      if (remote.tradeInOrders) setTradeInOrders(remote.tradeInOrders);
+      if (remote.customers) setCustomers(remote.customers);
+      if (remote.logs) setLogs(remote.logs);
+    });
+
+    return unsubscribe;
+  }, []);
+
+  // 2. Автоматично відправляємо будь-які зміни в Supabase
+  useEffect(() => {
+    if (isRemoteUpdate.current) {
+      isRemoteUpdate.current = false;
+      return;
+    }
+    const timer = setTimeout(() => {
+      saveCloudState({
+        serviceOrders,
+        tradeInOrders,
+        customers,
+        logs,
+      });
+    }, 500);
+    return () => clearTimeout(timer);
+  }, [serviceOrders, tradeInOrders, customers, logs]);
   // Сповіщення (toast)
   const [toast, setToast] = useState(null);
   const showToast = (msg, type = 'success') => {
