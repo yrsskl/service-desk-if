@@ -647,11 +647,17 @@ const deleteServiceType = (name) => {
   addLog(`Видалено послугу: ${name}`);
 };
 
-const deleteTradeInOrder = (id) => {
-  if (!window.confirm('Видалити цей запис Trade-In?')) return;
-  setTradeInOrders((prev) => prev.filter((o) => o.id !== id));
-  addLog(`Видалено запис Trade-In`);
-};
+const deleteServiceOrder = (id) => {
+    if (!window.confirm('Видалити це сервісне замовлення?')) return;
+    setServiceOrders((prev) => prev.filter((o) => o.id !== id));
+    addLog(`Видалено сервісне замовлення`);
+  };
+
+  const deleteTradeInOrder = (id) => {
+    if (!window.confirm('Видалити цей запис Trade-In?')) return;
+    setTradeInOrders((prev) => prev.filter((o) => o.id !== id));
+    addLog(`Видалено запис Trade-In`);
+  };
 
   // Модалки та панелі
   const [quickModalOpen, setQuickModalOpen] = useState(false);
@@ -1220,6 +1226,7 @@ const deleteTradeInOrder = (id) => {
                   <th className="px-4 py-3">Відповідальний</th>
                   <th className="px-4 py-3">Вартість</th>
                   <th className="px-4 py-3">Статус (швидка зміна)</th>
+                  <th className="px-4 py-3 text-right">Дії</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-800/40">
@@ -1263,6 +1270,17 @@ const deleteTradeInOrder = (id) => {
                           ))}
                         </select>
                       </td>
+                      <td className="px-4 py-3 text-right">
+  <button
+    onClick={(e) => {
+      e.stopPropagation();
+      deleteServiceOrder(order.id);
+    }}
+    className="px-2.5 py-1.5 rounded-lg bg-red-500/15 text-red-400 hover:bg-red-500/25 text-xs font-medium"
+  >
+    Видалити
+  </button>
+</td>
                     </tr>
                   );
                 })}
